@@ -27,7 +27,7 @@ export async function createCashEntry(input: CreateCashEntryInput) {
     amount: input.amount,
     description: input.description || null,
     therapist_id: input.therapistId,
-    payment_method: input.type === "expense" ? "cash" : null,
+    payment_method: "cash",
     created_by: user?.id ?? null,
   });
 
@@ -36,6 +36,7 @@ export async function createCashEntry(input: CreateCashEntryInput) {
   }
 
   revalidatePath("/kas");
+  revalidatePath("/laporan");
   revalidatePath("/dashboard");
   return { error: null };
 }
@@ -49,6 +50,7 @@ export async function deleteCashEntry(id: string) {
   }
 
   revalidatePath("/kas");
+  revalidatePath("/laporan");
   revalidatePath("/dashboard");
   return { error: null };
 }

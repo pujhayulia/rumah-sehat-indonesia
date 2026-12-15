@@ -16,7 +16,7 @@ export default async function KunjunganPage({
   if (!profile) return null;
 
   const params = await searchParams;
-  const selection = resolveBranchSelection(profile, params);
+  const selection = await resolveBranchSelection(profile, params);
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
   // Tanggal yang sedang diinput/dilihat; bisa mundur untuk input data hari sebelumnya
@@ -72,7 +72,7 @@ export default async function KunjunganPage({
           {isToday ? "Kunjungan Hari Ini" : `Kunjungan ${formatDate(visitDate)}`}
         </h1>
         <p className="text-sm text-zinc-500">
-          Input pasien yang datang — pemasukan & komisi terapis otomatis tercatat di Kas.
+          Input pasien yang datang — pemasukan & komisi terapis otomatis tercatat di Buku Kas. Salah input? Klik Edit di daftar bawah.
         </p>
       </div>
 
@@ -97,6 +97,10 @@ export default async function KunjunganPage({
         visits={(visits ?? []) as VisitRow[]}
         showBranch={selection.isAll}
         emptyText={isToday ? "Belum ada kunjungan hari ini." : "Belum ada kunjungan pada tanggal ini."}
+        therapists={therapists ?? []}
+        services={services ?? []}
+        prices={prices ?? []}
+        maxDate={today}
       />
     </div>
   );

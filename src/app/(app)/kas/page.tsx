@@ -19,7 +19,7 @@ export default async function KasPage({
   if (!profile) return null;
 
   const params = await searchParams;
-  const selection = resolveBranchSelection(profile, params);
+  const selection = await resolveBranchSelection(profile, params);
   const supabase = await createClient();
 
   const today = new Date();
@@ -65,13 +65,34 @@ export default async function KasPage({
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-          {isSingleDay && from === todayStr ? "Kas Hari Ini" : "Kas"}
+          {isSingleDay && from === todayStr ? "Buku Kas Hari Ini" : "Buku Kas"}
         </h1>
         <p className="text-sm text-zinc-500">
-          Pemasukan &amp; komisi dari kunjungan tercatat otomatis. Tambahkan uang makan atau
-          pengeluaran operasional di sini — entri baru selalu tercatat untuk hari ini.
+          Catatan semua uang masuk dan keluar klinik, berurutan seperti buku kas.
         </p>
       </div>
+
+      <details className="card p-4 text-sm">
+        <summary className="cursor-pointer font-semibold text-zinc-900 select-none dark:text-zinc-50">
+          Apa isi Buku Kas?
+        </summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-600 dark:text-zinc-400">
+          <li>
+            <b>Otomatis dari Kunjungan:</b> setiap pasien yang disimpan menambah baris &ldquo;Pemasukan Layanan&rdquo;
+            (uang dari pasien) dan &ldquo;Komisi Terapis&rdquo; (fee terapis).
+          </li>
+          <li>
+            <b>Dari menu Pengeluaran:</b> uang makan terapis, operasional, dan pengeluaran lain.
+          </li>
+          <li>
+            <b>Pemasukan Lain:</b> uang masuk di luar kunjungan pasien, dicatat lewat form di bawah.
+          </li>
+          <li>
+            Baris dari kunjungan tidak bisa dihapus di sini — ubah atau hapus kunjungannya di menu Kunjungan, Buku Kas
+            ikut menyesuaikan.
+          </li>
+        </ul>
+      </details>
 
       <div className="card flex flex-wrap items-end gap-3 p-4">
         <div className="flex gap-2">

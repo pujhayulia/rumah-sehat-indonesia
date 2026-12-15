@@ -13,7 +13,7 @@ export default async function BookingPage({
   if (!profile) return null;
 
   const params = await searchParams;
-  const selection = resolveBranchSelection(profile, params);
+  const selection = await resolveBranchSelection(profile, params);
   const supabase = await createClient();
 
   let bookingsQuery = supabase

@@ -26,6 +26,7 @@ const ICONS = {
   cabang:
     "M12 21s7-6.4 7-11.5A7 7 0 1 0 5 9.5C5 14.6 12 21 12 21ZM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
   tim: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M22 11h-6",
+  pengeluaran: "M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17ZM9 8.5h6M9 12h6M9 15.5h3",
   booking: "M7 3v3M17 3v3M4.5 8h15M5.5 6h13a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM8 13h2M11.5 13h2M15 13h2M8 16.5h2M11.5 16.5h2",
 };
 
@@ -33,7 +34,8 @@ const MENU_LINKS = [
   { href: "/dashboard", label: "Dashboard", icon: ICONS.dashboard },
   { href: "/booking", label: "Booking", icon: ICONS.booking },
   { href: "/kunjungan", label: "Kunjungan", icon: ICONS.kunjungan },
-  { href: "/kas", label: "Kas", icon: ICONS.kas },
+  { href: "/pengeluaran", label: "Pengeluaran", icon: ICONS.pengeluaran },
+  { href: "/kas", label: "Buku Kas", icon: ICONS.kas },
   { href: "/laporan", label: "Laporan", icon: ICONS.laporan },
 ];
 
@@ -134,6 +136,7 @@ function SidebarContent({
   fullName,
   branchName,
   branches,
+  savedBranch,
   pathname,
   onNavigate,
   onSignOut,
@@ -144,6 +147,7 @@ function SidebarContent({
   fullName: string;
   branchName: string | null;
   branches: Branch[];
+  savedBranch: string | null;
   pathname: string;
   onNavigate: () => void;
   onSignOut: () => void;
@@ -186,7 +190,7 @@ function SidebarContent({
           <>
             <div className="mb-3">
               {role === "owner" ? (
-                <BranchSwitcher branches={branches} />
+                <BranchSwitcher branches={branches} saved={savedBranch} />
               ) : (
                 branchName && <span className="badge badge-active">{branchName}</span>
               )}
@@ -212,12 +216,14 @@ export function AppShell({
   fullName,
   branchName,
   branches,
+  savedBranch,
   children,
 }: {
   role: UserRole;
   fullName: string;
   branchName: string | null;
   branches: Branch[];
+  savedBranch: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -249,6 +255,7 @@ export function AppShell({
           fullName={fullName}
           branchName={branchName}
           branches={branches}
+          savedBranch={savedBranch}
           pathname={pathname}
           onNavigate={() => {}}
           onSignOut={handleSignOut}
@@ -273,6 +280,7 @@ export function AppShell({
               fullName={fullName}
               branchName={branchName}
               branches={branches}
+              savedBranch={savedBranch}
               pathname={pathname}
               onNavigate={() => setOpen(false)}
               onSignOut={handleSignOut}

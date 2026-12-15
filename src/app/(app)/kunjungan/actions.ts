@@ -128,3 +128,103 @@ export async function unmarkNoPatientDay(id: string) {
   revalidatePath("/laporan");
   return { error: null };
 }
+
+export interface UpdateVisitInput {
+  visitDate: string;
+  patientName: string;
+  age: number | null;
+  complaint: string;
+  recommendation: string;
+  therapistId: string;
+  serviceId: string;
+  paymentMethod: "qris" | "cash";
+  isSpecial: boolean;
+}
+
+// Edit satu kunjungan (mis. salah pilih terapis). Catatan kas yang terkait
+// (pemasukan & komisi) dibuat ulang supaya Buku Kas dan Laporan ikut benar.
+export async function updateVisit(id: string, input: UpdateVisitInput) {
+  if (!input.patientName.trim()) return { error: "Nama pasien harus diisi." };
+  if (!input.therapistId || !input.serviceId) return { error: "Terapis dan layanan harus dipilih." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.visitDate) || input.visitDate > new Date().toISOString().slice(0, 10)) {
+    return { error: "Tanggal tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data: old, error: readError } = await supabase
+    .from("visits")
+    .select("branch_id, service_id, is_special, price, commission_amount, created_by")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError || !old) return { error: readError?.message ?? "Kunjungan tidak ditemukan." };
+
+  // Harga lama dipertahankan kalau layanan & status istimewa tidak berubah,
+  // supaya edit nama/terapis tidak ikut mengubah harga yang sudah dibayar.
+  let price = Number(old.price);
+  let commission = Number(old.commission_amount);
+  if (input.isSpecial) {
+    price = 0;
+    commission = 0;
+  } else if (input.serviceId !== old.service_id || old.is_special) {
+    const { data: p } = await supabase
+      .from("service_prices")
+      .select("price, commission_amount")
+      .eq("branch_id", old.branch_id)
+      .eq("service_id", input.serviceId)
+      .maybeSingle();
+    if (!p) return { error: "Layanan ini tidak tersedia di cabang kunjungan." };
+    price = Number(p.price);
+    commission = Number(p.commission_amount);
+  }
+
+  const patientName = input.patientName.trim();
+  const { error } = await supabase
+    .from("visits")
+    .update({
+      visit_date: input.visitDate,
+      patient_name: patientName,
+      age: input.age,
+      complaint: input.complaint || null,
+      recommendation: input.recommendation || null,
+      therapist_id: input.therapistId,
+      service_id: input.serviceId,
+      payment_method: input.paymentMethod,
+      is_special: input.isSpecial,
+      price,
+      commission_amount: commission,
+    })
+    .eq("id", id);
+  if (error) return { error: error.message };
+
+  // Sinkronkan Buku Kas (sama seperti trigger saat kunjungan dibuat)
+  const { error: delError } = await supabase.from("cash_transactions").delete().eq("visit_id", id);
+  if (delError) return { error: `Kunjungan tersimpan, tapi Buku Kas gagal diperbarui: ${delError.message}` };
+
+  const base = {
+    transaction_date: input.visitDate,
+    visit_id: id,
+    therapist_id: input.therapistId,
+    branch_id: old.branch_id,
+    created_by: old.created_by,
+  };
+  const rows = [
+    ...(price > 0
+      ? [{ ...base, type: "income", category: "service_income", amount: price, payment_method: input.paymentMethod, description: `Pemasukan layanan: ${patientName}` }]
+      : []),
+    ...(commission > 0
+      ? [{ ...base, type: "expense", category: "commission_payout", amount: commission, payment_method: "cash", description: `Komisi terapis untuk: ${patientName}` }]
+      : []),
+  ];
+  if (rows.length > 0) {
+    const { error: insError } = await supabase.from("cash_transactions").insert(rows);
+    if (insError) return { error: `Kunjungan tersimpan, tapi Buku Kas gagal diperbarui: ${insError.message}` };
+  }
+
+  await supabase.from("no_patient_days").delete().eq("branch_id", old.branch_id).eq("day", input.visitDate);
+
+  revalidatePath("/kunjungan");
+  revalidatePath("/dashboard");
+  revalidatePath("/kas");
+  revalidatePath("/laporan");
+  return { error: null };
+}

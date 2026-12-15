@@ -51,7 +51,7 @@ export default async function DashboardPage({
   if (!profile) return null;
 
   const params = await searchParams;
-  const selection = resolveBranchSelection(profile, params);
+  const selection = await resolveBranchSelection(profile, params);
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
 

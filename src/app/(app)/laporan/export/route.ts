@@ -3,7 +3,7 @@ import { resolveBranchSelection } from "@/lib/branch";
 import { getReportData, resolveRange } from "../report-data";
 import { buildExcel, buildPdf, reportFileName } from "../export-file";
 
-// Download laporan: /laporan/export?format=pdf|xlsx&from=...&to=...&branch=...
+// Download laporan: /laporan/export?format=pdf|xlsx&from=...&to=...&group=day|week|month&branch=...
 // Resepsionis selalu dikunci ke cabangnya sendiri (parameter branch diabaikan).
 export async function GET(request: Request) {
   const profile = await getCurrentProfile();
@@ -11,10 +11,11 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const format = url.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";
-  const selection = resolveBranchSelection(profile, { branch: url.searchParams.get("branch") ?? undefined });
+  const selection = await resolveBranchSelection(profile, { branch: url.searchParams.get("branch") ?? undefined });
   const range = resolveRange({
     from: url.searchParams.get("from") ?? undefined,
     to: url.searchParams.get("to") ?? undefined,
+    group: url.searchParams.get("group") ?? undefined,
   });
 
   const data = await getReportData(selection, range);
