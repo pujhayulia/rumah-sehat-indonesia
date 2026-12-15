@@ -7,7 +7,16 @@ export type TransactionCategory =
   | "meal_allowance"
   | "operational"
   | "product_sale"
-  | "other";
+  | "other"
+  | "capital_return"
+  | "electricity"
+  | "phone_credit"
+  | "staff_salary"
+  | "rent"
+  | "dues"
+  | "transport"
+  | "office_supplies"
+  | "supplies";
 
 export interface Branch {
   id: string;

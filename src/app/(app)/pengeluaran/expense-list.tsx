@@ -6,7 +6,7 @@ import { formatRupiah } from "@/lib/format";
 import type { Branch, Therapist } from "@/types/database";
 import { deleteExpense } from "./actions";
 import { ExpenseForm, type ExpenseValue } from "./expense-form";
-import { EXPENSE_CATEGORIES } from "./categories";
+import { EXPENSE_CATEGORY_LABEL as LABEL } from "./categories";
 
 export type ExpenseRow = ExpenseValue & {
   therapists: { name: string } | null;
@@ -14,7 +14,6 @@ export type ExpenseRow = ExpenseValue & {
   receipt_url: string | null; // link sementara untuk melihat nota
 };
 
-const LABEL = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.value, c.label]));
 
 export function ExpenseList({
   expenses,

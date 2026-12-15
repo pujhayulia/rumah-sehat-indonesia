@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { formatRupiah } from "@/lib/format";
 import type { CashTransaction } from "@/types/database";
 import { deleteCashEntry } from "./actions";
+import { EXPENSE_CATEGORY_LABEL } from "../pengeluaran/categories";
 
 const CATEGORY_LABEL: Record<string, string> = {
+  ...EXPENSE_CATEGORY_LABEL,
   service_income: "Pemasukan Layanan",
   commission_payout: "Komisi Terapis",
   meal_allowance: "Uang Makan",

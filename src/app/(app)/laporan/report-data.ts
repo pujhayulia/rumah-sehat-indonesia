@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { BranchSelection } from "@/lib/branch";
+import { EXPENSE_CATEGORY_LABEL } from "../pengeluaran/categories";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -10,6 +11,7 @@ export type ReportGroup = "day" | "week" | "month";
 export const GROUP_LABEL: Record<ReportGroup, string> = { day: "Harian", week: "Mingguan", month: "Bulanan" };
 
 export const CATEGORY_LABEL: Record<string, string> = {
+  ...EXPENSE_CATEGORY_LABEL,
   service_income: "Pemasukan Layanan",
   commission_payout: "Komisi Terapis",
   meal_allowance: "Uang Makan Terapis",

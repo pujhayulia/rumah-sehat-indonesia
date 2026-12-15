@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-import type { ExpenseCategory } from "./categories";
+import { EXPENSE_CATEGORY_VALUES, type ExpenseCategory } from "./categories";
 
 export interface ExpenseInput {
   branchId: string;
@@ -23,7 +23,7 @@ function validate(input: ExpenseInput) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return "Tanggal tidak valid.";
   if (input.date > new Date().toISOString().slice(0, 10)) return "Tanggal tidak boleh setelah hari ini.";
   if (!(input.amount > 0)) return "Nominal harus lebih dari 0.";
-  if (!["operational", "meal_allowance", "other"].includes(input.category)) return "Kategori tidak valid.";
+  if (input.category !== "operational" && !EXPENSE_CATEGORY_VALUES.includes(input.category)) return "Kategori tidak valid.";
   if (input.category === "meal_allowance" && !input.therapistId) return "Pilih terapis penerima uang makan.";
   if (input.paymentMethod !== "cash" && input.paymentMethod !== "transfer") return "Metode bayar tidak valid.";
   if (input.receiptPath && !input.receiptPath.startsWith(`${input.branchId}/`)) return "File nota tidak valid.";

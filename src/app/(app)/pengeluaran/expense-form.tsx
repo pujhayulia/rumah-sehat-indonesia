@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Branch, Therapist } from "@/types/database";
 import { uploadReceipt } from "@/lib/receipt-upload";
 import { createExpense, discardReceipt, updateExpense } from "./actions";
-import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./categories";
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, type ExpenseCategory } from "./categories";
 
 export interface ExpenseValue {
   id: string;
@@ -46,7 +46,7 @@ export function ExpenseForm({
     expense?.branch_id ?? lockedBranch?.id ?? defaultBranchId ?? branches[0]?.id ?? ""
   );
   const [date, setDate] = useState(expense?.transaction_date ?? today);
-  const [category, setCategory] = useState<ExpenseCategory>(expense?.category ?? "operational");
+  const [category, setCategory] = useState<ExpenseCategory>(expense?.category ?? "supplies");
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const [description, setDescription] = useState(expense?.description ?? "");
   const [therapistId, setTherapistId] = useState(expense?.therapist_id ?? "");
@@ -155,6 +155,9 @@ export function ExpenseForm({
           onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
           className="field-input"
         >
+          {expense?.category === "operational" && (
+            <option value="operational">{EXPENSE_CATEGORY_LABEL.operational} (lama)</option>
+          )}
           {EXPENSE_CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}

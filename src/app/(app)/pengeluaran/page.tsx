@@ -4,7 +4,7 @@ import { getCurrentProfile } from "@/lib/supabase/profile";
 import { resolveBranchSelection } from "@/lib/branch";
 import { formatRupiah } from "@/lib/format";
 import { ExpenseForm } from "./expense-form";
-import { EXPENSE_CATEGORIES } from "./categories";
+import { EXPENSE_CATEGORY_LABEL } from "./categories";
 import { ExpenseList, type ExpenseRow } from "./expense-list";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,10 +61,15 @@ export default async function PengeluaranPage({
   for (const e of expenses) e.receipt_url = e.receipt_path ? (urlByPath.get(e.receipt_path) ?? null) : null;
   const cashTotal = expenses.filter((e) => e.payment_method !== "transfer").reduce((s, e) => s + Number(e.amount), 0);
   const total = expenses.reduce((s, e) => s + Number(e.amount), 0);
-  const byCategory = EXPENSE_CATEGORIES.map((c) => ({
-    ...c,
-    total: expenses.filter((e) => e.category === c.value).reduce((s, e) => s + Number(e.amount), 0),
-  }));
+  // total per kategori, hanya yang ada isinya (urut dari yang terbesar)
+  const byCategory = Object.entries(EXPENSE_CATEGORY_LABEL)
+    .map(([value, label]) => ({
+      value,
+      label,
+      total: expenses.filter((e) => e.category === value).reduce((s, e) => s + Number(e.amount), 0),
+    }))
+    .filter((c) => c.total > 0)
+    .sort((a, b) => b.total - a.total);
 
   const lockedBranch =
     profile.role === "resepsionis" && profile.branchId

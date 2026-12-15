@@ -12,6 +12,17 @@
 alter type payment_method add value if not exists 'transfer';
 alter type transaction_category add value if not exists 'product_sale';
 
+-- kategori pengeluaran yang lebih rinci
+alter type transaction_category add value if not exists 'capital_return';   -- pengembalian modal
+alter type transaction_category add value if not exists 'electricity';      -- listrik
+alter type transaction_category add value if not exists 'phone_credit';     -- pulsa
+alter type transaction_category add value if not exists 'staff_salary';     -- gaji tim
+alter type transaction_category add value if not exists 'rent';             -- sewa tempat
+alter type transaction_category add value if not exists 'dues';             -- iuran
+alter type transaction_category add value if not exists 'transport';        -- transport
+alter type transaction_category add value if not exists 'office_supplies';  -- ATK
+alter type transaction_category add value if not exists 'supplies';         -- perlengkapan
+
 -- =========================================================
 -- 1. NOTA PENGELUARAN
 --    File disimpan di bucket privat "receipts", path: <branch_id>/<tahun-bulan>/<acak>.jpg
