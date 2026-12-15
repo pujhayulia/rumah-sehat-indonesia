@@ -5,6 +5,81 @@ import { resolveBranchSelection } from "@/lib/branch";
 import { formatRupiah } from "@/lib/format";
 import { CashForm } from "./cash-form";
 import { CashList } from "./cash-list";
+import { CashDrawer, type DrawerHistoryRow } from "./cash-drawer";
+import { drawerFlow, expectedClosing, type DrawerCashRow } from "./drawer-math";
+import type { CashDrawerDay } from "@/types/database";
+
+// Data kas tunai (laci) untuk satu cabang di satu hari, plus riwayat 14 hari terakhir.
+async function loadDrawer(supabase: Awaited<ReturnType<typeof createClient>>, branchId: string, day: string) {
+  const historyStart = new Date(`${day}T00:00:00Z`);
+  historyStart.setUTCDate(historyStart.getUTCDate() - 14);
+  const startStr = historyStart.toISOString().slice(0, 10);
+
+  const [{ data: records }, { data: prevRecords }, { data: cashRows }] = await Promise.all([
+    supabase
+      .from("cash_drawer_days")
+      .select("*")
+      .eq("branch_id", branchId)
+      .gte("day", startStr)
+      .lte("day", day)
+      .order("day", { ascending: false }),
+    supabase
+      .from("cash_drawer_days")
+      .select("*")
+      .eq("branch_id", branchId)
+      .lt("day", day)
+      .order("day", { ascending: false })
+      .limit(1),
+    supabase
+      .from("cash_transactions")
+      .select("transaction_date, type, category, payment_method, amount")
+      .eq("branch_id", branchId)
+      .gte("transaction_date", startStr)
+      .lte("transaction_date", day),
+  ]);
+
+  const rowsByDay = new Map<string, DrawerCashRow[]>();
+  for (const r of cashRows ?? []) {
+    const list = rowsByDay.get(r.transaction_date) ?? [];
+    list.push(r);
+    rowsByDay.set(r.transaction_date, list);
+  }
+
+  const all = (records ?? []) as CashDrawerDay[];
+  const record = all.find((r) => r.day === day) ?? null;
+  const prev = ((prevRecords ?? []) as CashDrawerDay[])[0] ?? null;
+
+  let suggestedOpening = 0;
+  let openingSource = "Belum ada hitungan kas sebelumnya — isi jumlah uang di laci saat klinik buka.";
+  if (prev) {
+    const prevExpected = expectedClosing(
+      Number(prev.opening_balance),
+      drawerFlow(rowsByDay.get(prev.day) ?? []),
+      Number(prev.commission_paid),
+      Number(prev.deposit)
+    );
+    suggestedOpening = prev.closing_counted != null ? Number(prev.closing_counted) : prevExpected;
+    openingSource =
+      prev.closing_counted != null
+        ? `Otomatis dari uang fisik saat tutup tanggal ${prev.day}.`
+        : `Otomatis dari saldo akhir seharusnya tanggal ${prev.day} (uang fisiknya belum diisi).`;
+  }
+  if (record) openingSource = "Sudah tersimpan untuk hari ini (boleh diubah).";
+
+  const history: DrawerHistoryRow[] = all.map((r) => ({
+    day: r.day,
+    opening: Number(r.opening_balance),
+    expected: expectedClosing(
+      Number(r.opening_balance),
+      drawerFlow(rowsByDay.get(r.day) ?? []),
+      Number(r.commission_paid),
+      Number(r.deposit)
+    ),
+    counted: r.closing_counted != null ? Number(r.closing_counted) : null,
+  }));
+
+  return { record, suggestedOpening, openingSource, flow: drawerFlow(rowsByDay.get(day) ?? []), history };
+}
 
 function toDateInput(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -58,6 +133,9 @@ export default async function KasPage({
     .filter((e) => e.type === "expense")
     .reduce((sum, e) => sum + Number(e.amount), 0);
 
+  const drawerBranch = selection.branchId ? (branches ?? []).find((b) => b.id === selection.branchId) : null;
+  const drawer = drawerBranch && isSingleDay && from <= todayStr ? await loadDrawer(supabase, drawerBranch.id, from) : null;
+
   const branchQuery = selection.branchId ? `&branch=${selection.branchId}` : "";
   const firstOfMonth = toDateInput(new Date(today.getFullYear(), today.getMonth(), 1));
 
@@ -86,6 +164,14 @@ export default async function KasPage({
           </li>
           <li>
             <b>Pemasukan Lain:</b> uang masuk di luar kunjungan pasien, dicatat lewat form di bawah.
+          </li>
+          <li>
+            <b>Dari menu Penjualan Barang:</b> setiap barang yang terjual otomatis masuk sebagai &ldquo;Penjualan
+            Barang&rdquo;.
+          </li>
+          <li>
+            <b>Kas Tunai:</b> pilih satu cabang dan satu hari untuk menghitung uang fisik di laci (saldo awal → saldo
+            akhir).
           </li>
           <li>
             Baris dari kunjungan tidak bisa dihapus di sini — ubah atau hapus kunjungannya di menu Kunjungan, Buku Kas
@@ -146,6 +232,21 @@ export default async function KasPage({
           </p>
         </div>
       </div>
+
+      {drawer && drawerBranch ? (
+        <CashDrawer
+          key={`${drawerBranch.id}-${from}`}
+          branchId={drawerBranch.id}
+          branchName={drawerBranch.name}
+          day={from}
+          {...drawer}
+        />
+      ) : (
+        <p className="rounded-lg border border-dashed border-orange-200 px-4 py-3 text-sm text-zinc-500 dark:border-zinc-800">
+          Untuk menghitung <b>kas tunai (uang di laci)</b>, pilih satu cabang di atas dan tampilkan satu hari saja
+          (mis. tombol &ldquo;Hari Ini&rdquo;).
+        </p>
+      )}
 
       <CashForm
         branches={branches ?? []}

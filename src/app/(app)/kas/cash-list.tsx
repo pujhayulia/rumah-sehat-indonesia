@@ -11,6 +11,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   commission_payout: "Komisi Terapis",
   meal_allowance: "Uang Makan",
   operational: "Operasional",
+  product_sale: "Penjualan Barang",
   other: "Lainnya",
 };
 
@@ -72,7 +73,7 @@ export function CashList({
                 {e.type === "income" ? "+" : "-"} {formatRupiah(e.amount)}
               </td>
               <td className="px-4 py-2 text-right">
-                {!e.visit_id && (
+                {!e.visit_id && !e.product_sale_id && (
                   <button onClick={() => handleDelete(e.id)} disabled={isPending} className="btn-danger-text">
                     Hapus
                   </button>

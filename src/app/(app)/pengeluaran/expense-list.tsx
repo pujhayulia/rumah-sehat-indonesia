@@ -11,6 +11,7 @@ import { EXPENSE_CATEGORIES } from "./categories";
 export type ExpenseRow = ExpenseValue & {
   therapists: { name: string } | null;
   branches: { name: string } | null;
+  receipt_url: string | null; // link sementara untuk melihat nota
 };
 
 const LABEL = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c.value, c.label]));
@@ -43,7 +44,7 @@ export function ExpenseList({
     });
   }
 
-  const columns = 6 + (showBranch ? 1 : 0);
+  const columns = 8 + (showBranch ? 1 : 0);
 
   return (
     <div className="table-wrap">
@@ -56,6 +57,8 @@ export function ExpenseList({
               <th className="px-4 py-2 font-medium">Kategori</th>
               <th className="px-4 py-2 font-medium">Keterangan</th>
               <th className="px-4 py-2 font-medium">Terapis</th>
+              <th className="px-4 py-2 font-medium">Bayar</th>
+              <th className="px-4 py-2 font-medium">Nota</th>
               <th className="px-4 py-2 text-right font-medium">Nominal</th>
               <th className="px-4 py-2 font-medium"></th>
             </tr>
@@ -76,6 +79,25 @@ export function ExpenseList({
                   <td className="px-4 py-2">{LABEL[e.category] ?? e.category}</td>
                   <td className="px-4 py-2 text-zinc-500">{e.description ?? "-"}</td>
                   <td className="px-4 py-2">{e.therapists?.name ?? "-"}</td>
+                  <td className="px-4 py-2">
+                    <span className={`badge ${e.payment_method === "transfer" ? "badge-muted" : "badge-orange"}`}>
+                      {e.payment_method === "transfer" ? "Transfer" : "Tunai"}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2">
+                    {e.receipt_url ? (
+                      <a
+                        href={e.receipt_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-medium text-orange-700 hover:underline dark:text-orange-300"
+                      >
+                        Lihat nota
+                      </a>
+                    ) : (
+                      <span className="text-xs text-zinc-400">-</span>
+                    )}
+                  </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right font-medium text-rose-600">
                     {formatRupiah(e.amount)}
                   </td>

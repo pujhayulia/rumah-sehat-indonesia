@@ -32,7 +32,7 @@ export function VisitEditForm({
   const [recommendation, setRecommendation] = useState(visit.recommendation ?? "");
   const [therapistId, setTherapistId] = useState(visit.therapist_id);
   const [serviceId, setServiceId] = useState(visit.service_id);
-  const [paymentMethod, setPaymentMethod] = useState(visit.payment_method);
+  const [paymentMethod, setPaymentMethod] = useState<"qris" | "cash">(visit.payment_method === "qris" ? "qris" : "cash");
   const [isSpecial, setIsSpecial] = useState(visit.is_special);
 
   // Hanya terapis & layanan di cabang kunjungan ini

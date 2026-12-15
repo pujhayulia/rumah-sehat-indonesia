@@ -3,7 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Branch, Therapist } from "@/types/database";
-import { createExpense, updateExpense } from "./actions";
+import { uploadReceipt } from "@/lib/receipt-upload";
+import { createExpense, discardReceipt, updateExpense } from "./actions";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "./categories";
 
 export interface ExpenseValue {
@@ -14,6 +15,8 @@ export interface ExpenseValue {
   amount: number;
   description: string | null;
   therapist_id: string | null;
+  payment_method: string;
+  receipt_path: string | null;
 }
 
 // Dipakai untuk catat pengeluaran baru, dan untuk edit kalau `expense` diisi.
@@ -47,6 +50,12 @@ export function ExpenseForm({
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const [description, setDescription] = useState(expense?.description ?? "");
   const [therapistId, setTherapistId] = useState(expense?.therapist_id ?? "");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "transfer">(
+    expense?.payment_method === "transfer" ? "transfer" : "cash"
+  );
+  const [file, setFile] = useState<File | null>(null);
+  const [removeReceipt, setRemoveReceipt] = useState(false);
+  const [fileKey, setFileKey] = useState(0); // untuk mengosongkan input file setelah simpan
 
   const therapistsInBranch = useMemo(() => therapists.filter((t) => t.branch_id === branchId), [therapists, branchId]);
   const hint = EXPENSE_CATEGORIES.find((c) => c.value === category)?.hint;
@@ -54,18 +63,32 @@ export function ExpenseForm({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const input = {
-      branchId,
-      date,
-      category,
-      amount: Number(amount),
-      description,
-      therapistId: therapistId || null,
-    };
 
     startTransition(async () => {
+      let receiptPath = removeReceipt ? null : (expense?.receipt_path ?? null);
+      let uploaded: string | null = null;
+      if (file) {
+        const up = await uploadReceipt(file, branchId, date);
+        if (up.error) {
+          setError(up.error);
+          return;
+        }
+        receiptPath = uploaded = up.path;
+      }
+
+      const input = {
+        branchId,
+        date,
+        category,
+        amount: Number(amount),
+        description,
+        therapistId: therapistId || null,
+        paymentMethod,
+        receiptPath,
+      };
       const result = expense ? await updateExpense(expense.id, input) : await createExpense(input);
       if (result.error) {
+        if (uploaded) await discardReceipt(uploaded);
         setError(result.error);
         return;
       }
@@ -73,6 +96,8 @@ export function ExpenseForm({
         setAmount("");
         setDescription("");
         setTherapistId("");
+        setFile(null);
+        setFileKey((k) => k + 1);
       }
       router.refresh();
       onDone?.();
@@ -149,6 +174,50 @@ export function ExpenseForm({
           onChange={(e) => setAmount(e.target.value)}
           className="field-input"
         />
+      </div>
+
+      <div>
+        <label className="field-label">Dibayar pakai</label>
+        <div className="flex gap-2">
+          {(
+            [
+              ["cash", "Tunai (kas klinik)"],
+              ["transfer", "Transfer"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setPaymentMethod(value)}
+              className={`toggle-btn normal-case ${paymentMethod === value ? "toggle-btn-active" : "toggle-btn-inactive"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-[11px] text-zinc-500">
+          {paymentMethod === "cash" ? "Mengurangi uang tunai di laci kasir." : "Tidak mengurangi uang tunai di laci."}
+        </p>
+      </div>
+
+      <div className="sm:col-span-1 lg:col-span-3">
+        <label className="field-label">Foto / file nota (opsional)</label>
+        <input
+          key={fileKey}
+          type="file"
+          accept="image/*,application/pdf"
+          onChange={(e) => {
+            setFile(e.target.files?.[0] ?? null);
+            setRemoveReceipt(false);
+          }}
+          className="block w-full text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-orange-800 hover:file:bg-orange-200 dark:text-zinc-400"
+        />
+        {expense?.receipt_path && !file && (
+          <label className="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
+            <input type="checkbox" checked={removeReceipt} onChange={(e) => setRemoveReceipt(e.target.checked)} />
+            Hapus nota yang sudah ada (pilih file baru untuk menggantinya)
+          </label>
+        )}
       </div>
 
       {category === "meal_allowance" && (

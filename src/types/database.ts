@@ -1,11 +1,12 @@
 export type UserRole = "owner" | "resepsionis";
-export type PaymentMethod = "qris" | "cash";
+export type PaymentMethod = "qris" | "cash" | "transfer";
 export type TransactionType = "income" | "expense";
 export type TransactionCategory =
   | "service_income"
   | "commission_payout"
   | "meal_allowance"
   | "operational"
+  | "product_sale"
   | "other";
 
 export interface Branch {
@@ -96,6 +97,8 @@ export interface CashTransaction {
   payment_method: PaymentMethod | null;
   description: string | null;
   visit_id: string | null;
+  product_sale_id: string | null;
+  receipt_path: string | null;
   therapist_id: string | null;
   created_by: string | null;
   created_at: string;
@@ -127,4 +130,42 @@ export interface DailySummary {
   saldo: number;
   tidak_ada_pasien: boolean;
   catatan_tidak_ada_pasien: string | null;
+}
+
+export interface Product {
+  id: string;
+  branch_id: string;
+  name: string;
+  price: number;
+  stock: number | null; // null = stok tidak dicatat
+  active: boolean;
+  created_at: string;
+}
+
+export interface ProductSale {
+  id: string;
+  branch_id: string;
+  product_id: string;
+  sale_date: string;
+  qty: number;
+  unit_price: number;
+  total: number;
+  payment_method: PaymentMethod;
+  buyer_name: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface CashDrawerDay {
+  id: string;
+  branch_id: string;
+  day: string;
+  opening_balance: number;
+  deposit: number;
+  commission_paid: number;
+  closing_counted: number | null;
+  note: string | null;
+  created_by: string | null;
+  updated_at: string;
 }

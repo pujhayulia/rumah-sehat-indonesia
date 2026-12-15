@@ -17,7 +17,7 @@ export function reportFileName(data: ReportData, ext: "pdf" | "xlsx") {
 
 const KETERANGAN = [
   "Pasien = jumlah orang yang datang (nama sama di hari yang sama dihitung 1). Layanan = jumlah terapi yang diberikan.",
-  "Qris & Cash = pemasukan dari kunjungan sesuai metode bayar. Masuk Lain = pemasukan di luar kunjungan (dicatat manual).",
+  "Qris & Cash = pemasukan dari kunjungan sesuai metode bayar. Penjualan = menu Penjualan Barang. Masuk Lain = pemasukan di luar kunjungan (dicatat manual).",
   "Komisi = fee terapis dari kunjungan (otomatis). Uang Makan & Operasional = dicatat lewat menu Pengeluaran.",
   "Saldo = Total Masuk - Total Keluar. Pasien istimewa (gratis) dihitung sebagai pasien dengan nominal Rp0.",
   "\"Belum ada data\" = tanggal tanpa kunjungan maupun pengeluaran yang diinput, cek apakah terlewat.",
@@ -67,6 +67,7 @@ export async function buildExcel(data: ReportData): Promise<ArrayBuffer> {
   const money: [string, number, boolean?][] = [
     ["Qris", t.qris],
     ["Cash", t.cash],
+    ["Penjualan barang", t.penjualan],
     ["Pemasukan lain", t.lainMasuk],
     ["TOTAL MASUK", t.totalMasuk, true],
     ["Komisi terapis", t.komisi],
@@ -105,6 +106,7 @@ export async function buildExcel(data: ReportData): Promise<ArrayBuffer> {
     { header: "Layanan", key: "layanan", width: 9 },
     { header: "Qris", key: "qris", width: 14, style: { numFmt: RUPIAH_FMT } },
     { header: "Cash", key: "cash", width: 14, style: { numFmt: RUPIAH_FMT } },
+    { header: "Penjualan", key: "penjualan", width: 13, style: { numFmt: RUPIAH_FMT } },
     { header: "Masuk Lain", key: "lainMasuk", width: 13, style: { numFmt: RUPIAH_FMT } },
     { header: "Total Masuk", key: "totalMasuk", width: 15, style: { numFmt: RUPIAH_FMT } },
     { header: "Komisi", key: "komisi", width: 14, style: { numFmt: RUPIAH_FMT } },
@@ -254,6 +256,7 @@ export function buildPdf(data: ReportData): ArrayBuffer {
     body: [
       ["Qris", formatRupiah(t.qris)],
       ["Cash", formatRupiah(t.cash)],
+      ["Penjualan barang", formatRupiah(t.penjualan)],
       ["Pemasukan lain", formatRupiah(t.lainMasuk)],
       [{ content: "Total Masuk", styles: { fontStyle: "bold" } }, { content: formatRupiah(t.totalMasuk), styles: { fontStyle: "bold" } }],
       ["Komisi terapis", formatRupiah(t.komisi)],
@@ -296,6 +299,7 @@ export function buildPdf(data: ReportData): ArrayBuffer {
         "Layanan",
         "Qris",
         "Cash",
+        "Penjualan",
         "Masuk Lain",
         "Total Masuk",
         "Komisi",
@@ -314,6 +318,7 @@ export function buildPdf(data: ReportData): ArrayBuffer {
         String(p.layanan),
         formatRupiah(p.qris),
         formatRupiah(p.cash),
+        formatRupiah(p.penjualan),
         formatRupiah(p.lainMasuk),
         formatRupiah(p.totalMasuk),
         formatRupiah(p.komisi),
@@ -330,6 +335,7 @@ export function buildPdf(data: ReportData): ArrayBuffer {
         String(t.layanan),
         formatRupiah(t.qris),
         formatRupiah(t.cash),
+        formatRupiah(t.penjualan),
         formatRupiah(t.lainMasuk),
         formatRupiah(t.totalMasuk),
         formatRupiah(t.komisi),
@@ -343,8 +349,8 @@ export function buildPdf(data: ReportData): ArrayBuffer {
     // kolom angka rata kanan; kolom terakhir (Keterangan) tetap rata kiri
     columnStyles: {
       0: { cellWidth: data.group === "week" ? 70 : "auto" },
-      ...right(1 + off, 11 + off),
-      [12 + off]: { cellWidth: 110 },
+      ...right(1 + off, 12 + off),
+      [13 + off]: { cellWidth: 100 },
     },
     didParseCell: (hook) => {
       // tandai tanggal yang belum ada data

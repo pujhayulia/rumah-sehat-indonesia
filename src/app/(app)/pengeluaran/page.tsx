@@ -34,7 +34,7 @@ export default async function PengeluaranPage({
 
   let query = supabase
     .from("cash_transactions")
-    .select("id, branch_id, transaction_date, category, amount, description, therapist_id, therapists(name), branches(name)")
+    .select("id, branch_id, transaction_date, category, amount, description, therapist_id, payment_method, receipt_path, therapists(name), branches(name)")
     .eq("type", "expense")
     .is("visit_id", null)
     .gte("transaction_date", from)
@@ -50,6 +50,16 @@ export default async function PengeluaranPage({
   ]);
 
   const expenses = (rows ?? []) as unknown as ExpenseRow[];
+
+  // link sementara (1 jam) untuk membuka foto nota di bucket privat
+  const receiptPaths = expenses.map((e) => e.receipt_path).filter((p): p is string => Boolean(p));
+  const urlByPath = new Map<string, string>();
+  if (receiptPaths.length > 0) {
+    const { data: signed } = await supabase.storage.from("receipts").createSignedUrls(receiptPaths, 3600);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urlByPath.set(s.path, s.signedUrl);
+  }
+  for (const e of expenses) e.receipt_url = e.receipt_path ? (urlByPath.get(e.receipt_path) ?? null) : null;
+  const cashTotal = expenses.filter((e) => e.payment_method !== "transfer").reduce((s, e) => s + Number(e.amount), 0);
   const total = expenses.reduce((s, e) => s + Number(e.amount), 0);
   const byCategory = EXPENSE_CATEGORIES.map((c) => ({
     ...c,
@@ -71,8 +81,8 @@ export default async function PengeluaranPage({
       <div>
         <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">Pengeluaran</h1>
         <p className="text-sm text-zinc-500">
-          Catat pengeluaran operasional klinik dan uang makan terapis. Komisi terapis tidak perlu dicatat di sini —
-          sudah otomatis dari menu Kunjungan.
+          Catat pengeluaran operasional klinik dan uang makan terapis, lengkap dengan foto nota pembelian. Komisi
+          terapis tidak perlu dicatat di sini — sudah otomatis dari menu Kunjungan.
         </p>
       </div>
 
@@ -117,6 +127,7 @@ export default async function PengeluaranPage({
         <div className="stat-tile">
           <p className="text-xs uppercase text-zinc-500">Total Pengeluaran</p>
           <p className="mt-1 text-lg font-semibold text-rose-600">{formatRupiah(total)}</p>
+          <p className="text-[11px] text-zinc-500">Tunai {formatRupiah(cashTotal)} · Transfer {formatRupiah(total - cashTotal)}</p>
         </div>
         {byCategory.map((c) => (
           <div key={c.value} className="stat-tile">

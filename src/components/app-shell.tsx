@@ -27,6 +27,7 @@ const ICONS = {
     "M12 21s7-6.4 7-11.5A7 7 0 1 0 5 9.5C5 14.6 12 21 12 21ZM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
   tim: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M22 11h-6",
   pengeluaran: "M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17ZM9 8.5h6M9 12h6M9 15.5h3",
+  penjualan: "M4 7.5h16l-1.2 11.1a1.5 1.5 0 0 1-1.5 1.4H6.7a1.5 1.5 0 0 1-1.5-1.4L4 7.5ZM8.5 10V6.5a3.5 3.5 0 0 1 7 0V10",
   booking: "M7 3v3M17 3v3M4.5 8h15M5.5 6h13a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM8 13h2M11.5 13h2M15 13h2M8 16.5h2M11.5 16.5h2",
 };
 
@@ -35,6 +36,7 @@ const MENU_LINKS = [
   { href: "/booking", label: "Booking", icon: ICONS.booking },
   { href: "/kunjungan", label: "Kunjungan", icon: ICONS.kunjungan },
   { href: "/pengeluaran", label: "Pengeluaran", icon: ICONS.pengeluaran },
+  { href: "/penjualan", label: "Penjualan Barang", icon: ICONS.penjualan },
   { href: "/kas", label: "Buku Kas", icon: ICONS.kas },
   { href: "/laporan", label: "Laporan", icon: ICONS.laporan },
 ];

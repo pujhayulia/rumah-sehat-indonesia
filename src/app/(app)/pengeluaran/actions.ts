@@ -12,7 +12,11 @@ export interface ExpenseInput {
   amount: number;
   description: string;
   therapistId: string | null;
+  paymentMethod: "cash" | "transfer"; // cash = diambil dari kas tunai klinik
+  receiptPath: string | null; // path nota di Storage (bucket receipts)
 }
+
+const RECEIPT_BUCKET = "receipts";
 
 function validate(input: ExpenseInput) {
   if (!input.branchId) return "Pilih cabang terlebih dahulu.";
@@ -21,6 +25,8 @@ function validate(input: ExpenseInput) {
   if (!(input.amount > 0)) return "Nominal harus lebih dari 0.";
   if (!["operational", "meal_allowance", "other"].includes(input.category)) return "Kategori tidak valid.";
   if (input.category === "meal_allowance" && !input.therapistId) return "Pilih terapis penerima uang makan.";
+  if (input.paymentMethod !== "cash" && input.paymentMethod !== "transfer") return "Metode bayar tidak valid.";
+  if (input.receiptPath && !input.receiptPath.startsWith(`${input.branchId}/`)) return "File nota tidak valid.";
   return null;
 }
 
@@ -40,7 +46,8 @@ function toRow(input: ExpenseInput) {
     amount: input.amount,
     description: input.description.trim() || null,
     therapist_id: input.category === "meal_allowance" ? input.therapistId : null,
-    payment_method: "cash" as const,
+    payment_method: input.paymentMethod,
+    receipt_path: input.receiptPath,
   };
 }
 
@@ -67,6 +74,7 @@ export async function updateExpense(id: string, input: ExpenseInput) {
   if (problem) return { error: problem };
 
   const supabase = await createClient();
+  const { data: old } = await supabase.from("cash_transactions").select("receipt_path").eq("id", id).maybeSingle();
   const { error } = await supabase
     .from("cash_transactions")
     .update(toRow(input))
@@ -75,12 +83,18 @@ export async function updateExpense(id: string, input: ExpenseInput) {
     .is("visit_id", null);
   if (error) return { error: error.message };
 
+  // nota lama yang diganti/dihapus ikut dibuang dari penyimpanan
+  if (old?.receipt_path && old.receipt_path !== input.receiptPath) {
+    await supabase.storage.from(RECEIPT_BUCKET).remove([old.receipt_path]);
+  }
+
   revalidateMoneyPages();
   return { error: null };
 }
 
 export async function deleteExpense(id: string) {
   const supabase = await createClient();
+  const { data: old } = await supabase.from("cash_transactions").select("receipt_path").eq("id", id).maybeSingle();
   const { error } = await supabase
     .from("cash_transactions")
     .delete()
@@ -89,6 +103,15 @@ export async function deleteExpense(id: string) {
     .is("visit_id", null);
   if (error) return { error: error.message };
 
+  if (old?.receipt_path) await supabase.storage.from(RECEIPT_BUCKET).remove([old.receipt_path]);
+
   revalidateMoneyPages();
+  return { error: null };
+}
+
+// Membersihkan file yang sudah terupload tapi pengeluarannya batal disimpan
+export async function discardReceipt(path: string) {
+  const supabase = await createClient();
+  await supabase.storage.from(RECEIPT_BUCKET).remove([path]);
   return { error: null };
 }

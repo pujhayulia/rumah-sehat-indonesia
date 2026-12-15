@@ -14,6 +14,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   commission_payout: "Komisi Terapis",
   meal_allowance: "Uang Makan Terapis",
   operational: "Operasional",
+  product_sale: "Penjualan Barang",
   other: "Lainnya",
 };
 
@@ -73,6 +74,7 @@ function periodLabel(group: ReportGroup, start: string, end: string, range: { fr
 export interface Money {
   qris: number; // pemasukan layanan via QRIS
   cash: number; // pemasukan layanan tunai
+  penjualan: number; // penjualan barang (menu Penjualan Barang)
   lainMasuk: number; // pemasukan lain (dicatat manual)
   totalMasuk: number;
   komisi: number; // fee terapis dari kunjungan
@@ -147,7 +149,7 @@ type Joined = { name: string } | { name: string }[] | null;
 const nameOf = (j: Joined) => (Array.isArray(j) ? j[0]?.name : j?.name) ?? null;
 
 function emptyMoney(): Money {
-  return { qris: 0, cash: 0, lainMasuk: 0, totalMasuk: 0, komisi: 0, uangMakan: 0, operasional: 0, lainKeluar: 0, totalKeluar: 0, saldo: 0 };
+  return { qris: 0, cash: 0, penjualan: 0, lainMasuk: 0, totalMasuk: 0, komisi: 0, uangMakan: 0, operasional: 0, lainKeluar: 0, totalKeluar: 0, saldo: 0 };
 }
 
 const MONEY_KEYS = Object.keys(emptyMoney()) as (keyof Money)[];
@@ -301,6 +303,7 @@ export async function getReportData(
     if (c.type === "income") {
       if (c.category === "service_income" && c.payment_method === "qris") d.qris += amount;
       else if (c.category === "service_income") d.cash += amount;
+      else if (c.category === "product_sale") d.penjualan += amount;
       else d.lainMasuk += amount;
       d.totalMasuk += amount;
     } else {

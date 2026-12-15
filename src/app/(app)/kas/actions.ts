@@ -43,7 +43,7 @@ export async function createCashEntry(input: CreateCashEntryInput) {
 
 export async function deleteCashEntry(id: string) {
   const supabase = await createClient();
-  const { error } = await supabase.from("cash_transactions").delete().eq("id", id).is("visit_id", null);
+  const { error } = await supabase.from("cash_transactions").delete().eq("id", id).is("visit_id", null).is("product_sale_id", null);
 
   if (error) {
     return { error: error.message };
