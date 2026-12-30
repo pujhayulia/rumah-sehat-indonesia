@@ -118,7 +118,18 @@ export function CashDrawer({
               onChange={(e) => setOpening(e.target.value)}
               className="field-input"
             />
-            <p className="mt-1 text-[11px] text-zinc-500">{openingSource}</p>
+            <p className="mt-1 text-[11px] text-zinc-500">
+              {record ? "Sudah tersimpan untuk hari ini (boleh diubah)." : openingSource}
+            </p>
+            {record && toNumber(opening) !== suggestedOpening && (
+              <button
+                type="button"
+                onClick={() => setOpening(String(suggestedOpening))}
+                className="mt-1 text-[11px] font-medium text-orange-700 hover:underline dark:text-orange-300"
+              >
+                Saldo akhir hari sebelumnya {formatRupiah(suggestedOpening)} — pakai angka ini
+              </button>
+            )}
           </div>
           <div>
             <label className="field-label">Fee terapis dibayar tunai hari ini</label>

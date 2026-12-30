@@ -11,11 +11,25 @@ import type { CashDrawerDay } from "@/types/database";
 
 // Data kas tunai (laci) untuk satu cabang di satu hari, plus riwayat 14 hari terakhir.
 async function loadDrawer(supabase: Awaited<ReturnType<typeof createClient>>, branchId: string, day: string) {
-  const historyStart = new Date(`${day}T00:00:00Z`);
-  historyStart.setUTCDate(historyStart.getUTCDate() - 14);
-  const startStr = historyStart.toISOString().slice(0, 10);
+  const shift = (d: string, n: number) => {
+    const x = new Date(`${d}T00:00:00Z`);
+    x.setUTCDate(x.getUTCDate() + n);
+    return x.toISOString().slice(0, 10);
+  };
+  const startStr = shift(day, -14);
 
-  const [{ data: records }, { data: prevRecords }, { data: cashRows }] = await Promise.all([
+  // hitungan kas terakhir sebelum hari ini (bisa kemarin, bisa lebih lama kalau ada hari yang belum diisi)
+  const { data: prevRecords } = await supabase
+    .from("cash_drawer_days")
+    .select("*")
+    .eq("branch_id", branchId)
+    .lt("day", day)
+    .order("day", { ascending: false })
+    .limit(1);
+  const prev = ((prevRecords ?? []) as CashDrawerDay[])[0] ?? null;
+  const rowsFrom = prev && prev.day < startStr ? prev.day : startStr;
+
+  const [{ data: records }, { data: cashRows }] = await Promise.all([
     supabase
       .from("cash_drawer_days")
       .select("*")
@@ -24,17 +38,10 @@ async function loadDrawer(supabase: Awaited<ReturnType<typeof createClient>>, br
       .lte("day", day)
       .order("day", { ascending: false }),
     supabase
-      .from("cash_drawer_days")
-      .select("*")
-      .eq("branch_id", branchId)
-      .lt("day", day)
-      .order("day", { ascending: false })
-      .limit(1),
-    supabase
       .from("cash_transactions")
       .select("transaction_date, type, category, payment_method, amount")
       .eq("branch_id", branchId)
-      .gte("transaction_date", startStr)
+      .gte("transaction_date", rowsFrom)
       .lte("transaction_date", day),
   ]);
 
@@ -44,41 +51,47 @@ async function loadDrawer(supabase: Awaited<ReturnType<typeof createClient>>, br
     list.push(r);
     rowsByDay.set(r.transaction_date, list);
   }
+  const flowOf = (d: string) => drawerFlow(rowsByDay.get(d) ?? []);
 
   const all = (records ?? []) as CashDrawerDay[];
   const record = all.find((r) => r.day === day) ?? null;
-  const prev = ((prevRecords ?? []) as CashDrawerDay[])[0] ?? null;
 
+  // Saldo akhir hari sebelumnya = saldo awal hari ini
   let suggestedOpening = 0;
   let openingSource = "Belum ada hitungan kas sebelumnya — isi jumlah uang di laci saat klinik buka.";
   if (prev) {
     const prevExpected = expectedClosing(
       Number(prev.opening_balance),
-      drawerFlow(rowsByDay.get(prev.day) ?? []),
+      flowOf(prev.day),
       Number(prev.commission_paid),
       Number(prev.deposit)
     );
     suggestedOpening = prev.closing_counted != null ? Number(prev.closing_counted) : prevExpected;
     openingSource =
       prev.closing_counted != null
-        ? `Otomatis dari uang fisik saat tutup tanggal ${prev.day}.`
+        ? `Otomatis dari saldo akhir (uang fisik) tanggal ${prev.day}.`
         : `Otomatis dari saldo akhir seharusnya tanggal ${prev.day} (uang fisiknya belum diisi).`;
+
+    // ada hari yang terlewat (tidak diisi)? transaksi tunainya ikut dihitung supaya saldo tetap nyambung
+    let skipped = 0;
+    for (let d = shift(prev.day, 1); d < day; d = shift(d, 1)) {
+      const f = flowOf(d);
+      suggestedOpening += f.cashIn - f.cashOut - f.commissionTotal;
+      skipped++;
+    }
+    if (skipped > 0) {
+      openingSource += ` Ditambah transaksi tunai ${skipped} hari yang belum dihitung (fee terapis dianggap dibayar tunai).`;
+    }
   }
-  if (record) openingSource = "Sudah tersimpan untuk hari ini (boleh diubah).";
 
   const history: DrawerHistoryRow[] = all.map((r) => ({
     day: r.day,
     opening: Number(r.opening_balance),
-    expected: expectedClosing(
-      Number(r.opening_balance),
-      drawerFlow(rowsByDay.get(r.day) ?? []),
-      Number(r.commission_paid),
-      Number(r.deposit)
-    ),
+    expected: expectedClosing(Number(r.opening_balance), flowOf(r.day), Number(r.commission_paid), Number(r.deposit)),
     counted: r.closing_counted != null ? Number(r.closing_counted) : null,
   }));
 
-  return { record, suggestedOpening, openingSource, flow: drawerFlow(rowsByDay.get(day) ?? []), history };
+  return { record, suggestedOpening, openingSource, flow: flowOf(day), history };
 }
 
 function toDateInput(d: Date) {
