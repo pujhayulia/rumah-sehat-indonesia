@@ -70,7 +70,9 @@ export function CashList({
               {showBranch && <td className="px-4 py-2 text-zinc-500">{e.branches?.name ?? "-"}</td>}
               <td className="px-4 py-2">{CATEGORY_LABEL[e.category] ?? e.category}</td>
               <td className="px-4 py-2 text-zinc-500">{e.description ?? "-"}</td>
-              <td className="px-4 py-2">{e.therapists?.name ?? "-"}</td>
+              <td className="px-4 py-2">
+                {e.therapists?.name ?? (e.category === "meal_allowance" ? "Semua terapis" : "-")}
+              </td>
               <td className={`px-4 py-2 text-right font-medium ${e.type === "income" ? "text-emerald-600" : "text-rose-600"}`}>
                 {e.type === "income" ? "+" : "-"} {formatRupiah(e.amount)}
               </td>

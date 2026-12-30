@@ -49,7 +49,10 @@ export function ExpenseForm({
   const [category, setCategory] = useState<ExpenseCategory>(expense?.category ?? "supplies");
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const [description, setDescription] = useState(expense?.description ?? "");
-  const [therapistId, setTherapistId] = useState(expense?.therapist_id ?? "");
+  // "all" = uang makan untuk semua terapis sekaligus (disimpan tanpa nama terapis)
+  const [therapistId, setTherapistId] = useState(
+    expense?.therapist_id ?? (expense?.category === "meal_allowance" ? "all" : "")
+  );
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "transfer">(
     expense?.payment_method === "transfer" ? "transfer" : "cash"
   );
@@ -82,7 +85,8 @@ export function ExpenseForm({
         category,
         amount: Number(amount),
         description,
-        therapistId: therapistId || null,
+        therapistId: therapistId && therapistId !== "all" ? therapistId : null,
+        allTherapists: therapistId === "all",
         paymentMethod,
         receiptPath,
       };
@@ -233,6 +237,7 @@ export function ExpenseForm({
             className="field-input"
           >
             <option value="">Pilih terapis</option>
+            <option value="all">Semua terapis</option>
             {therapistsInBranch.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}

@@ -77,7 +77,9 @@ export function ExpenseList({
                   {showBranch && <td className="px-4 py-2 text-zinc-500">{e.branches?.name ?? "-"}</td>}
                   <td className="px-4 py-2">{LABEL[e.category] ?? e.category}</td>
                   <td className="px-4 py-2 text-zinc-500">{e.description ?? "-"}</td>
-                  <td className="px-4 py-2">{e.therapists?.name ?? "-"}</td>
+                  <td className="px-4 py-2">
+                    {e.therapists?.name ?? (e.category === "meal_allowance" ? "Semua terapis" : "-")}
+                  </td>
                   <td className="px-4 py-2">
                     <span className={`badge ${e.payment_method === "transfer" ? "badge-muted" : "badge-orange"}`}>
                       {e.payment_method === "transfer" ? "Transfer" : "Tunai"}

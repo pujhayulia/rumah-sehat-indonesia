@@ -328,7 +328,7 @@ export async function getReportData(
         type: c.type,
         category: c.category,
         description: c.description,
-        therapist_name: therapist,
+        therapist_name: therapist ?? (c.category === "meal_allowance" ? "Semua terapis" : null),
         amount,
       });
     }

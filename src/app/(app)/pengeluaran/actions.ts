@@ -12,6 +12,7 @@ export interface ExpenseInput {
   amount: number;
   description: string;
   therapistId: string | null;
+  allTherapists?: boolean; // uang makan untuk semua terapis sekaligus
   paymentMethod: "cash" | "transfer"; // cash = diambil dari kas tunai klinik
   receiptPath: string | null; // path nota di Storage (bucket receipts)
 }
@@ -24,7 +25,8 @@ function validate(input: ExpenseInput) {
   if (input.date > new Date().toISOString().slice(0, 10)) return "Tanggal tidak boleh setelah hari ini.";
   if (!(input.amount > 0)) return "Nominal harus lebih dari 0.";
   if (input.category !== "operational" && !EXPENSE_CATEGORY_VALUES.includes(input.category)) return "Kategori tidak valid.";
-  if (input.category === "meal_allowance" && !input.therapistId) return "Pilih terapis penerima uang makan.";
+  if (input.category === "meal_allowance" && !input.therapistId && !input.allTherapists)
+    return "Pilih terapis penerima uang makan (atau Semua terapis).";
   if (input.paymentMethod !== "cash" && input.paymentMethod !== "transfer") return "Metode bayar tidak valid.";
   if (input.receiptPath && !input.receiptPath.startsWith(`${input.branchId}/`)) return "File nota tidak valid.";
   return null;
